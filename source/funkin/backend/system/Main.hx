@@ -22,6 +22,7 @@ import openfl.text.TextFormat;
 import openfl.utils.AssetLibrary;
 
 #if ALLOW_MULTITHREADING
+import sys.thread.Deque;
 import sys.thread.Thread;
 #end
 #if android
@@ -98,11 +99,24 @@ class Main extends Sprite
 	public static var startedFromSource:Bool = #if TEST_BUILD true #else false #end;
 
 
-	private static var __threadCycle:Int = 0;
+	#if ALLOW_MULTITHREADING
+	private static var __asyncJobs:Deque<Void->Void> = new Deque();
+	private static function runAsyncJobs():Void {
+		var job:Void->Void;
+		while ((job = __asyncJobs.pop(false)) != null) job();
+	}
+	#end
+
 	public static function execAsync(func:Void->Void) {
 		#if ALLOW_MULTITHREADING
-		var thread = gameThreads[(__threadCycle++) % gameThreads.length];
-		thread.events.run(func);
+		if (gameThreads.length == 0) {
+			func();
+			return;
+		}
+		__asyncJobs.add(func);
+		// Wake the existing event loops. The first available worker claims each
+		// job, so a short task cannot get stuck behind another worker's long job.
+		for (thread in gameThreads) thread.events.run(runAsyncJobs);
 		#else
 		func();
 		#end
