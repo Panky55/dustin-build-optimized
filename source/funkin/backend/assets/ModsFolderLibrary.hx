@@ -45,7 +45,11 @@ class ModsFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 			return null;
 		var path = getAssetPath();
 		editedTimes[id] = FileSystem.stat(path).mtime.getTime();
-		var e = AudioBuffer.fromFile(path);
+		var e:AudioBuffer = null;
+		#if ALLOW_MULTITHREADING
+		e = SongAssetPreloader.takeAudio(path);
+		#end
+		if (e == null) e = AudioBuffer.fromFile(path);
 		// LimeAssets.cache.audio.set('$libName:$id', e);
 		return e;
 	}
@@ -73,7 +77,11 @@ class ModsFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		var path = getAssetPath();
 		editedTimes[id] = FileSystem.stat(path).mtime.getTime();
 
-		var e = Image.fromFile(path);
+		var e:Image = null;
+		#if ALLOW_MULTITHREADING
+		e = SongAssetPreloader.takeImage(path);
+		#end
+		if (e == null) e = Image.fromFile(path);
 		return e;
 	}
 

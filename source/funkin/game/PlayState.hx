@@ -16,6 +16,7 @@ import funkin.backend.FunkinText;
 import funkin.backend.chart.Chart;
 import funkin.backend.chart.ChartData;
 import funkin.backend.chart.EventsData;
+import funkin.backend.assets.SongAssetPreloader;
 import funkin.backend.scripting.DummyScript;
 import funkin.backend.scripting.Script;
 import funkin.backend.scripting.ScriptPack;
@@ -667,6 +668,8 @@ class PlayState extends MusicBeatState
 		if (SONG == null)
 			SONG = Chart.parse('tutorial', difficulty = 'normal', variation = null);
 
+		SongAssetPreloader.begin(SONG, difficulty);
+
 		scrollSpeed = SONG.scrollSpeed;
 
 		Conductor.setupSong(SONG);
@@ -895,6 +898,7 @@ class PlayState extends MusicBeatState
 			SaveWarning.warningFunc = saveWarn;
 			SaveWarning.saveFunc = () -> Charter.saveEverything(false);
 		}
+		SongAssetPreloader.finish();
 	}
 
 	@:dox(hide) public override function createPost() {
