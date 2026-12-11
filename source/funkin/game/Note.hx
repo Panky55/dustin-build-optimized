@@ -3,6 +3,7 @@ package funkin.game;
 import flixel.math.FlxPoint;
 import flixel.math.FlxRect;
 import funkin.backend.chart.ChartData;
+import funkin.backend.assets.ModsFolder;
 import funkin.backend.scripting.events.note.NoteCreationEvent;
 import funkin.backend.system.Conductor;
 
@@ -101,14 +102,23 @@ class Note extends FlxSprite
 	public static var swagWidth:Float = 160 * 0.7; // TODO: remove this
 
 	private static var __customNoteTypeExists:Map<String, Bool> = [];
+	private static var __customNoteTypeMod:String = null;
 
 	public var animSuffix:String = null;
 
 
-	private static function customTypePathExists(path:String) {
-		if (__customNoteTypeExists.exists(path))
-			return __customNoteTypeExists[path];
-		return __customNoteTypeExists[path] = Assets.exists(path);
+	private static function customTypePathExists(type:String) {
+		if (type == null) return false;
+		var currentMod = ModsFolder.currentModFolder;
+		if (__customNoteTypeMod != currentMod) {
+			__customNoteTypeExists.clear();
+			__customNoteTypeMod = currentMod;
+		}
+		if (__customNoteTypeExists.exists(type))
+			return __customNoteTypeExists[type];
+		// Resolve optional graphics once per type, including the Linux
+		// case-correction search when that graphic does not exist.
+		return __customNoteTypeExists[type] = Assets.exists(Paths.image('game/notes/$type'));
 	}
 
 	static var DEFAULT_FIELDS:Array<String> = ["time", "id", "type", "sLen"];
@@ -143,9 +153,9 @@ class Note extends FlxSprite
 		this.strumTime = noteData.time.getDefault(0) + sustainOffset;
 		this.noteData = noteData.id.getDefault(0);
 
-		var customType = Paths.image('game/notes/${this.noteType}');
+		var type = this.noteType;
 		var event = EventManager.get(NoteCreationEvent).recycle(this, strumID, this.noteType, noteTypeID, PlayState.instance.strumLines.members.indexOf(strumLine), mustPress,
-			(this.noteType != null && customTypePathExists(customType)) ? 'game/notes/${this.noteType}' : 'game/notes/default', @:privateAccess strumLine.strumScale * Flags.DEFAULT_NOTE_SCALE, animSuffix);
+			customTypePathExists(type) ? 'game/notes/$type' : 'game/notes/default', @:privateAccess strumLine.strumScale * Flags.DEFAULT_NOTE_SCALE, animSuffix);
 
 		if (PlayState.instance != null)
 			event = PlayState.instance.gameAndCharsEvent("onNoteCreation", event);
