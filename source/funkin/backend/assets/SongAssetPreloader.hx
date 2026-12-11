@@ -38,10 +38,14 @@ class SongAssetPreloader {
  private static var active:Bool = false;
  private static var owner:Thread;
  private static inline var MAX_IN_FLIGHT:Int = 4;
+ private static inline var VINDICATION_MAX_IN_FLIGHT:Int = 2;
+ private static var inFlightLimit:Int = MAX_IN_FLIGHT;
 
  public static function begin(song:ChartData, difficulty:String):Void {
   finish();
   if (!enabled || song == null || Main.gameThreads.length == 0) return;
+  inFlightLimit = song.meta != null && song.meta.name != null && song.meta.name.toLowerCase() == "vindication"
+   ? VINDICATION_MAX_IN_FLIGHT : MAX_IN_FLIGHT;
   owner = Thread.current();
   active = true;
 
@@ -118,7 +122,7 @@ class SongAssetPreloader {
 
  private static function startMore():Void {
   // Completed but unconsumed results occupy slots, bounding temporary memory.
-  while (inFlight < MAX_IN_FLIGHT && next < pending.length) {
+  while (inFlight < inFlightLimit && next < pending.length) {
    var job = pending[next++];
    if (!jobs.exists(job.path)) continue;
    job.started = true;
@@ -167,6 +171,7 @@ class SongAssetPreloader {
   jobs.clear();
   pending = [];
   next = inFlight = 0;
+  inFlightLimit = MAX_IN_FLIGHT;
  }
  #else
  public static function begin(song:ChartData, difficulty:String):Void {}
